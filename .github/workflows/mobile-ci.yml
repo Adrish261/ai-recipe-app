@@ -1,0 +1,65 @@
+name: Mobile App CI/CD
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/mobile-ci.yml'
+  pull_request:
+    branches: [ master, main ]
+    paths:
+      - 'apps/mobile/**'
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: '3.24.0'
+        channel: 'stable'
+
+    - name: Install dependencies
+      run: |
+        cd apps/mobile
+        flutter pub get
+
+    - name: Run Flutter analyze
+      run: |
+        cd apps/mobile
+        flutter analyze
+
+    - name: Run Flutter tests
+      run: |
+        cd apps/mobile
+        flutter test
+
+    - name: Build Android APK
+      run: |
+        cd apps/mobile
+        flutter build apk --release
+
+    - name: Build Android AAB
+      run: |
+        cd apps/mobile
+        flutter build appbundle --release
+
+    - name: Upload APK artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: android-apk
+        path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+        retention-days: 7
+
+    - name: Upload AAB artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: android-aab
+        path: apps/mobile/build/app/outputs/bundle/release/app-release.aab
+        retention-days: 7

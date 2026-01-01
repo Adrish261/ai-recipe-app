@@ -153,6 +153,99 @@ cd apps/web && npm test
 cd apps/mobile && flutter test
 ```
 
+## CI/CD Pipeline
+
+This project uses GitHub Actions for automated testing, building, and deployment.
+
+### Workflows
+
+#### 🔄 **Full CI/CD Pipeline** (`.github/workflows/ci.yml`)
+- **Trigger**: Push/PR to `master`/`main` branches
+- **Jobs**:
+  - **Packages**: Test and build shared packages
+  - **Web**: Test and build Next.js web app
+  - **Mobile**: Test and build Flutter mobile app
+  - **Deploy**: Deploy web app to Vercel (on main branch push)
+
+#### 🌐 **Web App CI** (`.github/workflows/web-ci.yml`)
+- **Trigger**: Changes to `apps/web/`, `packages/`, or workflow file
+- **Checks**:
+  - Install dependencies
+  - Run linting
+  - Run tests
+  - Build application
+  - Upload build artifacts
+
+#### 📱 **Mobile App CI** (`.github/workflows/mobile-ci.yml`)
+- **Trigger**: Changes to `apps/mobile/` or workflow file
+- **Checks**:
+  - Install Flutter SDK
+  - Run `flutter analyze`
+  - Run `flutter test`
+  - Build APK and AAB
+  - Upload build artifacts
+
+#### 📦 **Shared Packages CI** (`.github/workflows/packages-ci.yml`)
+- **Trigger**: Changes to `packages/` or workflow file
+- **Matrix Strategy**: Tests both `shared-ai` and `shared-utils`
+- **Checks**:
+  - Install dependencies
+  - Run linting
+  - Run tests
+  - Build packages
+  - Upload build artifacts
+
+### Setting Up Deployment
+
+#### Vercel Deployment (Web App)
+1. **Create Vercel account** and install Vercel CLI
+2. **Connect GitHub repository** to Vercel
+3. **Add secrets to GitHub**:
+   ```bash
+   # In GitHub repository settings → Secrets and variables → Actions
+   VERCEL_TOKEN=your_vercel_token
+   VERCEL_ORG_ID=your_org_id
+   VERCEL_PROJECT_ID=your_project_id
+   ```
+4. **Configure Vercel project**:
+   - Root directory: `apps/web`
+   - Build command: `npm run build`
+   - Output directory: `.next`
+
+#### Mobile App Deployment
+- **Android**: Download APK/AAB from GitHub Actions artifacts
+- **iOS**: Configure App Store Connect and use `flutter build ios`
+
+### Local Development with CI Checks
+
+```bash
+# Run web app checks locally
+cd apps/web
+npm run lint
+npm test
+npm run build
+
+# Run mobile app checks locally
+cd apps/mobile
+flutter analyze
+flutter test
+flutter build apk
+
+# Run shared package checks locally
+cd packages/shared-ai
+npm run lint
+npm test
+npm run build
+```
+
+### Branch Protection
+
+Consider setting up branch protection rules:
+1. Go to repository **Settings** → **Branches**
+2. Add rule for `master`/`main` branch
+3. Require **status checks** to pass before merging
+4. Require **pull request reviews**
+
 ## Deployment
 
 ### Web App

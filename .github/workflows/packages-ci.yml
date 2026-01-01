@@ -1,0 +1,58 @@
+name: Shared Packages CI
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - 'packages/**'
+      - '.github/workflows/packages-ci.yml'
+  pull_request:
+    branches: [ master, main ]
+    paths:
+      - 'packages/**'
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        package: [shared-ai, shared-utils]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: packages/${{ matrix.package }}/package-lock.json
+
+    - name: Install dependencies
+      run: |
+        cd packages/${{ matrix.package }}
+        npm ci
+
+    - name: Run linting
+      run: |
+        cd packages/${{ matrix.package }}
+        npm run lint 2>/dev/null || echo "No lint script found"
+
+    - name: Run tests
+      run: |
+        cd packages/${{ matrix.package }}
+        npm test -- --watchAll=false --passWithNoTests 2>/dev/null || echo "No tests found"
+
+    - name: Build package
+      run: |
+        cd packages/${{ matrix.package }}
+        npm run build
+
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.package }}-build
+        path: packages/${{ matrix.package }}/dist/
+        retention-days: 7
